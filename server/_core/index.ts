@@ -7,10 +7,11 @@ import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
 import * as newsService from "../newsService";
 import { createContext } from "./context";
+import { startDailyNewsRefreshScheduler } from "./newsScheduler";
 import { serveStatic, setupVite } from "./vite";
 
 function isPortAvailable(port: number): Promise<boolean> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const server = net.createServer();
     server.listen(port, () => {
       server.close(() => resolve(true));
@@ -40,28 +41,25 @@ async function startServer() {
   app.get("/api/cron/refresh-news", async (req, res) => {
     const authHeader = req.headers.authorization;
     const cronSecret = process.env.CRON_SECRET;
-    
+
     // Verify cron secret if set
     if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
       console.log("[Cron] Unauthorized cron request");
       return res.status(401).json({ error: "Unauthorized" });
     }
-    
+
     console.log("[Cron] Starting automatic news refresh...");
-    
+
     try {
       // Fetch new articles from all sources
       const fetchResult = await newsService.fetchAllFeeds();
       console.log(`[Cron] Fetched ${fetchResult.totalAdded} new articles`);
-      
-      // Translate untranslated articles (max 20 per run)
-      const translated = await newsService.translateUntranslatedArticles(20);
-      console.log(`[Cron] Translated ${translated} articles`);
-      
+      console.log(`[Cron] Translated ${fetchResult.totalTranslated} articles`);
+
       res.json({
         success: true,
         articlesAdded: fetchResult.totalAdded,
-        articlesTranslated: translated,
+        articlesTranslated: fetchResult.totalTranslated,
         timestamp: new Date().toISOString(),
       });
     } catch (error) {
@@ -76,7 +74,7 @@ async function startServer() {
     createExpressMiddleware({
       router: appRouter,
       createContext,
-    })
+    }),
   );
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
@@ -94,6 +92,7 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
+    startDailyNewsRefreshScheduler();
   });
 }
 

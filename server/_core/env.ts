@@ -7,4 +7,15 @@ export const ENV = {
   isProduction: process.env.NODE_ENV === "production",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  libreTranslateUrl: process.env.LIBRETRANSLATE_URL ?? "",
+  libreTranslateApiKey: process.env.LIBRETRANSLATE_API_KEY ?? "",
+  libreTranslateEnabled: process.env.LIBRETRANSLATE_ENABLED !== "false",
+  libreTranslateTimeoutMs: Number.parseInt(
+    process.env.LIBRETRANSLATE_TIMEOUT_MS ?? "120000",
+    10,
+  ),
+  libreTranslateContentMaxChars: Number.parseInt(
+    process.env.LIBRETRANSLATE_CONTENT_MAX_CHARS ?? "4000",
+    10,
+  ),
 };

@@ -7,12 +7,16 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { 
-  Calendar, 
-  Newspaper, 
-  ChevronLeft, 
-  ChevronRight, 
-  Moon, 
+import {
+  type ArticleInteraction,
+  useLocalArticleInteractions,
+} from "@/hooks/useLocalArticleInteractions";
+import {
+  Calendar,
+  Newspaper,
+  ChevronLeft,
+  ChevronRight,
+  Moon,
   Sun,
   Bookmark,
   BookmarkCheck,
@@ -20,21 +24,20 @@ import {
   ArchiveRestore,
   ThumbsDown,
   ArrowLeft,
-  Inbox
+  Inbox,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { nl } from "date-fns/locale";
 import { useTheme } from "@/contexts/ThemeContext";
-import { getLoginUrl } from "@/const";
 
 const ITEMS_PER_PAGE = 12;
 
 function getSourceBadgeClass(slug: string): string {
   const classes: Record<string, string> = {
-    "tweakers": "source-tweakers",
+    tweakers: "source-tweakers",
     "ai-wereld": "source-ai-wereld",
-    "techcrunch": "source-techcrunch",
-    "venturebeat": "source-venturebeat",
+    techcrunch: "source-techcrunch",
+    venturebeat: "source-venturebeat",
     "the-verge": "source-the-verge",
     "mit-tech-review": "source-mit-tech-review",
   };
@@ -71,13 +74,6 @@ interface NewsArticle {
   isTranslated: boolean;
 }
 
-interface ArticleInteraction {
-  articleId: number;
-  isBookmarked: boolean;
-  isArchived: boolean;
-  isDisliked: boolean;
-}
-
 interface NewsCardProps {
   article: NewsArticle;
   interaction?: ArticleInteraction;
@@ -86,25 +82,33 @@ interface NewsCardProps {
   onDislike: (articleId: number, isDisliked: boolean) => void;
 }
 
-function NewsCard({ article, interaction, onBookmark, onArchive, onDislike }: NewsCardProps) {
+function NewsCard({
+  article,
+  interaction,
+  onBookmark,
+  onArchive,
+  onDislike,
+}: NewsCardProps) {
   const displayTitle = article.titleNl || article.title || "Geen titel";
   const displaySummary = article.summaryNl || article.summary || "";
   const publishedDate = new Date(article.publishedAt);
-  
+
   const isBookmarked = interaction?.isBookmarked ?? false;
   const isArchived = interaction?.isArchived ?? false;
   const isDisliked = interaction?.isDisliked ?? false;
-  
+
   return (
-    <Card className={`news-card overflow-hidden h-full flex flex-col ${isArchived ? 'opacity-60' : ''} ${isDisliked ? 'opacity-40 grayscale' : ''}`}>
+    <Card
+      className={`news-card overflow-hidden h-full flex flex-col ${isArchived ? "opacity-60" : ""} ${isDisliked ? "opacity-40 grayscale" : ""}`}
+    >
       <Link href={`/artikel/${article.id}`} className="flex-grow-0">
         {article.imageUrl ? (
-          <img 
-            src={article.imageUrl} 
+          <img
+            src={article.imageUrl}
             alt={displayTitle}
             className="news-card-image cursor-pointer"
             onError={(e) => {
-              (e.target as HTMLImageElement).style.display = 'none';
+              (e.target as HTMLImageElement).style.display = "none";
             }}
           />
         ) : (
@@ -115,11 +119,15 @@ function NewsCard({ article, interaction, onBookmark, onArchive, onDislike }: Ne
       </Link>
       <CardContent className="p-4 flex flex-col flex-1">
         <div className="flex items-center gap-2 mb-2">
-          <span className={`news-source-badge ${getSourceBadgeClass(article.sourceSlug)}`}>
+          <span
+            className={`news-source-badge ${getSourceBadgeClass(article.sourceSlug)}`}
+          >
             {article.sourceName}
           </span>
           {article.originalLanguage === "en" && article.isTranslated && (
-            <Badge variant="outline" className="text-xs">Vertaald</Badge>
+            <Badge variant="outline" className="text-xs">
+              Vertaald
+            </Badge>
           )}
         </div>
         <Link href={`/artikel/${article.id}`}>
@@ -134,7 +142,10 @@ function NewsCard({ article, interaction, onBookmark, onArchive, onDislike }: Ne
           <div className="flex items-center text-xs text-muted-foreground">
             <Calendar className="w-3 h-3 mr-1" />
             <time dateTime={publishedDate.toISOString()}>
-              {formatDistanceToNow(publishedDate, { addSuffix: true, locale: nl })}
+              {formatDistanceToNow(publishedDate, {
+                addSuffix: true,
+                locale: nl,
+              })}
             </time>
           </div>
           <div className="flex items-center gap-1">
@@ -144,10 +155,14 @@ function NewsCard({ article, interaction, onBookmark, onArchive, onDislike }: Ne
                 e.stopPropagation();
                 onBookmark(article.id, !isBookmarked);
               }}
-              className={`p-1.5 rounded-md transition-colors ${isBookmarked ? 'text-yellow-500 bg-yellow-500/10' : 'text-muted-foreground hover:text-yellow-500 hover:bg-yellow-500/10'}`}
+              className={`p-1.5 rounded-md transition-colors ${isBookmarked ? "text-yellow-500 bg-yellow-500/10" : "text-muted-foreground hover:text-yellow-500 hover:bg-yellow-500/10"}`}
               title={isBookmarked ? "Verwijder bladwijzer" : "Bewaar artikel"}
             >
-              {isBookmarked ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+              {isBookmarked ? (
+                <BookmarkCheck className="w-4 h-4" />
+              ) : (
+                <Bookmark className="w-4 h-4" />
+              )}
             </button>
             <button
               onClick={(e) => {
@@ -155,10 +170,14 @@ function NewsCard({ article, interaction, onBookmark, onArchive, onDislike }: Ne
                 e.stopPropagation();
                 onArchive(article.id, !isArchived);
               }}
-              className={`p-1.5 rounded-md transition-colors ${isArchived ? 'text-blue-500 bg-blue-500/10' : 'text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10'}`}
+              className={`p-1.5 rounded-md transition-colors ${isArchived ? "text-blue-500 bg-blue-500/10" : "text-muted-foreground hover:text-blue-500 hover:bg-blue-500/10"}`}
               title={isArchived ? "Dearchiveer artikel" : "Archiveer artikel"}
             >
-              {isArchived ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
+              {isArchived ? (
+                <ArchiveRestore className="w-4 h-4" />
+              ) : (
+                <Archive className="w-4 h-4" />
+              )}
             </button>
             <button
               onClick={(e) => {
@@ -166,7 +185,7 @@ function NewsCard({ article, interaction, onBookmark, onArchive, onDislike }: Ne
                 e.stopPropagation();
                 onDislike(article.id, !isDisliked);
               }}
-              className={`p-1.5 rounded-md transition-colors ${isDisliked ? 'text-red-500 bg-red-500/10' : 'text-muted-foreground hover:text-red-500 hover:bg-red-500/10'}`}
+              className={`p-1.5 rounded-md transition-colors ${isDisliked ? "text-red-500 bg-red-500/10" : "text-muted-foreground hover:text-red-500 hover:bg-red-500/10"}`}
               title={isDisliked ? "Verwijder dislike" : "Niet relevant"}
             >
               <ThumbsDown className="w-4 h-4" />
@@ -180,34 +199,38 @@ function NewsCard({ article, interaction, onBookmark, onArchive, onDislike }: Ne
 
 export default function Saved() {
   const [page, setPage] = useState(0);
-  
-  const { user, isAuthenticated, loading } = useAuth();
+
+  const { isAuthenticated, loading } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const utils = trpc.useUtils();
-  
+
   // Get all bookmarked article IDs first
   const { data: bookmarkedIds } = trpc.interactions.getBookmarkedIds.useQuery(
     undefined,
-    { enabled: isAuthenticated }
+    { enabled: isAuthenticated },
   );
-  
+
   // Fetch all articles
   const { data, isLoading } = trpc.articles.list.useQuery({
     limit: 100,
     offset: 0,
   });
-  
+
   // Get user interactions for all articles
-  const articleIds = useMemo(() => data?.articles?.map(a => a.id) ?? [], [data?.articles]);
+  const articleIds = useMemo(
+    () => data?.articles?.map((a) => a.id) ?? [],
+    [data?.articles],
+  );
+  const localInteractions = useLocalArticleInteractions(articleIds);
   const { data: interactions } = trpc.interactions.getForArticles.useQuery(
     { articleIds },
-    { enabled: isAuthenticated && articleIds.length > 0 }
+    { enabled: isAuthenticated && articleIds.length > 0 },
   );
-  
+
   // Create a map of interactions for quick lookup
-  const interactionMap = useMemo(() => {
+  const serverInteractionMap = useMemo(() => {
     const map = new Map<number, ArticleInteraction>();
-    interactions?.forEach(i => {
+    interactions?.forEach((i) => {
       map.set(i.articleId, {
         articleId: i.articleId,
         isBookmarked: i.isBookmarked,
@@ -217,21 +240,29 @@ export default function Saved() {
     });
     return map;
   }, [interactions]);
-  
+
+  const interactionMap = isAuthenticated
+    ? serverInteractionMap
+    : localInteractions.interactionMap;
+
+  const activeBookmarkedIds = isAuthenticated
+    ? (bookmarkedIds ?? [])
+    : localInteractions.bookmarkedIds;
+
   // Filter to only show bookmarked articles
   const bookmarkedArticles = useMemo(() => {
-    if (!data?.articles || !bookmarkedIds) return [];
-    return data.articles.filter(a => bookmarkedIds.includes(a.id));
-  }, [data?.articles, bookmarkedIds]);
-  
+    if (!data?.articles) return [];
+    return data.articles.filter((a) => activeBookmarkedIds.includes(a.id));
+  }, [data?.articles, activeBookmarkedIds]);
+
   // Paginate
   const paginatedArticles = useMemo(() => {
     const start = page * ITEMS_PER_PAGE;
     return bookmarkedArticles.slice(start, start + ITEMS_PER_PAGE);
   }, [bookmarkedArticles, page]);
-  
+
   const totalPages = Math.ceil(bookmarkedArticles.length / ITEMS_PER_PAGE);
-  
+
   // Mutations for interactions
   const bookmarkMutation = trpc.interactions.setBookmark.useMutation({
     onSuccess: () => {
@@ -240,83 +271,56 @@ export default function Saved() {
       toast.success("Bladwijzer bijgewerkt");
     },
   });
-  
+
   const archiveMutation = trpc.interactions.setArchived.useMutation({
     onSuccess: () => {
       utils.interactions.getForArticles.invalidate();
       toast.success("Archief bijgewerkt");
     },
   });
-  
+
   const dislikeMutation = trpc.interactions.setDisliked.useMutation({
     onSuccess: () => {
       utils.interactions.getForArticles.invalidate();
       toast.success("Feedback opgeslagen");
     },
   });
-  
+
   const handleBookmark = (articleId: number, isBookmarked: boolean) => {
-    bookmarkMutation.mutate({ articleId, isBookmarked });
-  };
-  
-  const handleArchive = (articleId: number, isArchived: boolean) => {
-    archiveMutation.mutate({ articleId, isArchived });
-  };
-  
-  const handleDislike = (articleId: number, isDisliked: boolean) => {
-    dislikeMutation.mutate({ articleId, isDisliked });
+    if (isAuthenticated) {
+      bookmarkMutation.mutate({ articleId, isBookmarked });
+      return;
+    }
+
+    localInteractions.setBookmark(articleId, isBookmarked);
+    toast.success(
+      isBookmarked ? "Artikel bewaard" : "Artikel verwijderd uit bewaard",
+    );
   };
 
-  // Show login prompt if not authenticated
-  if (!loading && !isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-background">
-        <header className="border-b border-border bg-card sticky top-0 z-50">
-          <div className="container py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-                  <BookmarkCheck className="w-6 h-6 text-primary-foreground" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-bold text-foreground">Opgeslagen</h1>
-                  <p className="text-xs text-muted-foreground">Je bewaarde artikelen</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Link href="/">
-                  <Button variant="outline" size="sm">
-                    <Inbox className="w-4 h-4 mr-2" />
-                    Inbox
-                  </Button>
-                </Link>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={toggleTheme}
-                  title={theme === 'dark' ? 'Lichte modus' : 'Donkere modus'}
-                >
-                  {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </header>
-        <main className="container py-16">
-          <div className="text-center">
-            <BookmarkCheck className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-foreground mb-2">Log in om artikelen te bewaren</h2>
-            <p className="text-muted-foreground mb-6">
-              Je moet ingelogd zijn om artikelen te kunnen opslaan en later terug te lezen.
-            </p>
-            <a href={getLoginUrl()}>
-              <Button>Inloggen</Button>
-            </a>
-          </div>
-        </main>
-      </div>
+  const handleArchive = (articleId: number, isArchived: boolean) => {
+    if (isAuthenticated) {
+      archiveMutation.mutate({ articleId, isArchived });
+      return;
+    }
+
+    localInteractions.setArchived(articleId, isArchived);
+    toast.success(isArchived ? "Artikel gearchiveerd" : "Artikel teruggezet");
+  };
+
+  const handleDislike = (articleId: number, isDisliked: boolean) => {
+    if (isAuthenticated) {
+      dislikeMutation.mutate({ articleId, isDisliked });
+      return;
+    }
+
+    localInteractions.setDisliked(articleId, isDisliked);
+    toast.success(
+      isDisliked
+        ? "Artikel gemarkeerd als niet relevant"
+        : "Markering verwijderd",
     );
-  }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -329,8 +333,12 @@ export default function Saved() {
                 <BookmarkCheck className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-foreground">Opgeslagen</h1>
-                <p className="text-xs text-muted-foreground">Je bewaarde artikelen</p>
+                <h1 className="text-xl font-bold text-foreground">
+                  Opgeslagen
+                </h1>
+                <p className="text-xs text-muted-foreground">
+                  Je bewaarde artikelen
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -344,9 +352,13 @@ export default function Saved() {
                 variant="outline"
                 size="icon"
                 onClick={toggleTheme}
-                title={theme === 'dark' ? 'Lichte modus' : 'Donkere modus'}
+                title={theme === "dark" ? "Lichte modus" : "Donkere modus"}
               >
-                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                {theme === "dark" ? (
+                  <Sun className="w-4 h-4" />
+                ) : (
+                  <Moon className="w-4 h-4" />
+                )}
               </Button>
             </div>
           </div>
@@ -357,7 +369,12 @@ export default function Saved() {
       <div className="bg-muted/50 border-b border-border">
         <div className="container py-2">
           <div className="flex items-center gap-6 text-sm text-muted-foreground">
-            <span><strong className="text-foreground">{bookmarkedArticles.length}</strong> opgeslagen artikelen</span>
+            <span>
+              <strong className="text-foreground">
+                {bookmarkedArticles.length}
+              </strong>{" "}
+              opgeslagen artikelen
+            </span>
           </div>
         </div>
       </div>
@@ -373,9 +390,12 @@ export default function Saved() {
         ) : paginatedArticles.length === 0 ? (
           <div className="text-center py-16">
             <Bookmark className="w-16 h-16 text-muted-foreground/30 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-foreground mb-2">Geen opgeslagen artikelen</h2>
+            <h2 className="text-xl font-semibold text-foreground mb-2">
+              Geen opgeslagen artikelen
+            </h2>
             <p className="text-muted-foreground mb-4">
-              Je hebt nog geen artikelen opgeslagen. Klik op het bladwijzer-icoon bij een artikel om het hier te bewaren.
+              Je hebt nog geen artikelen opgeslagen. Klik op het
+              bladwijzer-icoon bij een artikel om het hier te bewaren.
             </p>
             <Link href="/">
               <Button variant="outline">
@@ -387,9 +407,9 @@ export default function Saved() {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {paginatedArticles.map(article => (
-                <NewsCard 
-                  key={article.id} 
+              {paginatedArticles.map((article) => (
+                <NewsCard
+                  key={article.id}
                   article={article as NewsArticle}
                   interaction={interactionMap.get(article.id)}
                   onBookmark={handleBookmark}
@@ -398,14 +418,14 @@ export default function Saved() {
                 />
               ))}
             </div>
-            
+
             {/* Pagination */}
             {totalPages > 1 && (
               <div className="flex items-center justify-center gap-2 mt-8">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage(p => Math.max(0, p - 1))}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
                   disabled={page === 0}
                 >
                   <ChevronLeft className="w-4 h-4 mr-1" />
@@ -417,7 +437,9 @@ export default function Saved() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
+                  onClick={() =>
+                    setPage((p) => Math.min(totalPages - 1, p + 1))
+                  }
                   disabled={page >= totalPages - 1}
                 >
                   Volgende

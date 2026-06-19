@@ -16,14 +16,14 @@ Een Nederlandse AI-nieuwsaggregator die dagelijks automatisch nieuwsartikelen ve
 
 ## 📰 Nieuwsbronnen
 
-| Bron | Taal | Type |
-|------|------|------|
-| Tweakers | 🇳🇱 Nederlands | Tech nieuws |
-| AI Wereld | 🇳🇱 Nederlands | AI specifiek |
-| TechCrunch AI | 🇬🇧 Engels → NL | Tech/AI nieuws |
-| VentureBeat AI | 🇬🇧 Engels → NL | AI/Business |
-| The Verge AI | 🇬🇧 Engels → NL | Tech nieuws |
-| MIT Technology Review | 🇬🇧 Engels → NL | Onderzoek/AI |
+| Bron                  | Taal           | Type           |
+| --------------------- | -------------- | -------------- |
+| Tweakers              | 🇳🇱 Nederlands  | Tech nieuws    |
+| AI Wereld             | 🇳🇱 Nederlands  | AI specifiek   |
+| TechCrunch AI         | 🇬🇧 Engels → NL | Tech/AI nieuws |
+| VentureBeat AI        | 🇬🇧 Engels → NL | AI/Business    |
+| The Verge AI          | 🇬🇧 Engels → NL | Tech nieuws    |
+| MIT Technology Review | 🇬🇧 Engels → NL | Onderzoek/AI   |
 
 ## 🛠️ Technologie Stack
 
@@ -55,15 +55,36 @@ pnpm db:push
 pnpm dev
 ```
 
+## Docker development
+
+Voor lokale doorontwikkeling kun je de app inclusief MySQL starten met Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+De app draait daarna op http://localhost:3001 en MySQL is vanaf de host bereikbaar op poort `3307`. Zet `APP_PORT` in je `.env` als je een andere hostpoort wilt gebruiken.
+
+Bij het starten voert de app-container automatisch de Drizzle migraties uit en seedt hij de standaard RSS-bronnen. De Docker Compose setup gebruikt veilige lokale dev-waarden; kopieer `.env.example` naar `.env` wanneer je buiten Docker wilt werken.
+
 ## 🔧 Environment Variables
 
-| Variabele | Beschrijving |
-|-----------|-------------|
-| `DATABASE_URL` | MySQL/TiDB connection string |
-| `JWT_SECRET` | Session cookie signing secret |
-| `BUILT_IN_FORGE_API_URL` | LLM API endpoint voor vertaling |
-| `BUILT_IN_FORGE_API_KEY` | API key voor LLM service |
-| `CRON_SECRET` | Optioneel: beveilig de cron endpoint |
+| Variabele                          | Beschrijving                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `DATABASE_URL`                     | MySQL/TiDB connection string                                                   |
+| `JWT_SECRET`                       | Session cookie signing secret                                                  |
+| `BUILT_IN_FORGE_API_URL`           | LLM API endpoint voor vertaling                                                |
+| `BUILT_IN_FORGE_API_KEY`           | API key voor LLM service                                                       |
+| `LIBRETRANSLATE_ENABLED`           | Zet de gratis LibreTranslate fallback aan/uit (`true`/`false`)                 |
+| `LIBRETRANSLATE_URL`               | LibreTranslate API endpoint; in Docker `http://libretranslate:5000`            |
+| `LIBRETRANSLATE_API_KEY`           | Optionele API key als LibreTranslate met keys draait                           |
+| `LIBRETRANSLATE_PORT`              | Hostpoort voor de lokale LibreTranslate service, standaard `5000`              |
+| `LIBRETRANSLATE_TIMEOUT_MS`        | Timeout per LibreTranslate request, standaard `120000`                         |
+| `LIBRETRANSLATE_CONTENT_MAX_CHARS` | Maximaal aantal content-tekens voor lokale fallbackvertaling, standaard `4000` |
+| `CRON_SECRET`                      | Optioneel: beveilig de cron endpoint                                           |
+| `NEWS_REFRESH_SCHEDULE_ENABLED`    | Zet de dagelijkse automatische refresh aan/uit (`true`/`false`)                |
+| `NEWS_REFRESH_TIME`                | Dagelijks ophaaltijdstip in 24-uurs notatie, standaard `06:00`                 |
+| `NEWS_REFRESH_TIME_ZONE`           | Tijdzone voor de scheduler, standaard `Europe/Amsterdam`                       |
 
 ## 📁 Project Structuur
 
@@ -89,10 +110,15 @@ pnpm dev
 
 ## 🔄 Automatische Verversing
 
-De app bevat een cron endpoint (`/api/cron/refresh-news`) die dagelijks:
-1. Nieuwe artikelen ophaalt van alle actieve RSS bronnen
-2. Engelse artikelen automatisch vertaalt naar het Nederlands (inclusief volledige content)
-3. Gestructureerde Nederlandse tekst genereert met kopjes en paragrafen
+De app plant zelf elke dag om `NEWS_REFRESH_TIME` in `NEWS_REFRESH_TIME_ZONE` een automatische nieuwsrefresh. In Docker staat dit standaard op `06:00` Nederlandse tijd (`Europe/Amsterdam`). Daarnaast blijft het cron endpoint (`/api/cron/refresh-news`) beschikbaar voor handmatige of externe triggers met `CRON_SECRET`.
+
+De refresh:
+
+1. Haalt nieuwe artikelen op van alle actieve RSS bronnen
+2. Vertaalt Engelse artikelen automatisch naar het Nederlands (inclusief volledige content)
+3. Genereert gestructureerde Nederlandse tekst met kopjes en paragrafen
+
+Vertalen gebruikt eerst de LLM provider wanneer `BUILT_IN_FORGE_API_KEY` is gezet. Als die key ontbreekt, gebruikt Docker automatisch LibreTranslate als gratis self-hosted fallback. LibreTranslate draait lokaal als extra container en downloadt de benodigde `en,nl` taalmodellen bij de eerste start. De fallback vertaalt titel en samenvatting volledig; lange artikelcontent wordt standaard begrensd met `LIBRETRANSLATE_CONTENT_MAX_CHARS` zodat de dagelijkse job haalbaar blijft op CPU.
 
 ## 🖥️ Pagina's
 

@@ -1,0 +1,25 @@
+plugins {
+    id "com.android.application"
+}
+
+def configuredWebAppUrl = providers.gradleProperty("AI_NEWS_WEB_APP_URL")
+    .orElse("http://10.0.2.2:3001/")
+    .get()
+
+android {
+    namespace "nl.lomans.ainieuws"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "nl.lomans.ainieuws"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+        buildConfigField "String", "WEB_APP_URL", "\"${configuredWebAppUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}

@@ -1,0 +1,84 @@
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    depends_on:
+      db:
+        condition: service_healthy
+      libretranslate:
+        condition: service_started
+    environment:
+      DATABASE_URL: mysql://ai_news:ai_news_password@db:3306/ai_news
+      JWT_SECRET: dev-only-change-me
+      VITE_APP_ID: ai-nieuws-dashboard-local
+      VITE_OAUTH_PORTAL_URL: ""
+      OWNER_OPEN_ID: local-owner
+      OAUTH_SERVER_URL: ""
+      BUILT_IN_FORGE_API_URL: ""
+      BUILT_IN_FORGE_API_KEY: ""
+      LIBRETRANSLATE_ENABLED: "true"
+      LIBRETRANSLATE_URL: http://libretranslate:5000
+      LIBRETRANSLATE_API_KEY: ""
+      LIBRETRANSLATE_TIMEOUT_MS: 120000
+      LIBRETRANSLATE_CONTENT_MAX_CHARS: 4000
+      VITE_ANALYTICS_ENDPOINT: ""
+      VITE_ANALYTICS_WEBSITE_ID: ""
+      CRON_SECRET: dev-cron-secret
+      NEWS_REFRESH_SCHEDULE_ENABLED: "true"
+      NEWS_REFRESH_TIME: "06:00"
+      NEWS_REFRESH_TIME_ZONE: Europe/Amsterdam
+      TZ: Europe/Amsterdam
+      PORT: 3000
+    ports:
+      - "${APP_PORT:-3001}:3000"
+    volumes:
+      - .:/app
+      - app_node_modules:/app/node_modules
+    command: pnpm docker:dev
+
+  libretranslate:
+    image: libretranslate/libretranslate:latest
+    environment:
+      LT_HOST: 0.0.0.0
+      LT_PORT: 5000
+      LT_LOAD_ONLY: en,nl
+      LT_UPDATE_MODELS: "true"
+      LT_FRONTEND_LANGUAGE_SOURCE: en
+      LT_FRONTEND_LANGUAGE_TARGET: nl
+    ports:
+      - "${LIBRETRANSLATE_PORT:-5000}:5000"
+    volumes:
+      - libretranslate_models:/home/libretranslate/.local:rw
+    healthcheck:
+      test: ["CMD-SHELL", "./venv/bin/python scripts/healthcheck.py"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ai_news
+      MYSQL_USER: ai_news
+      MYSQL_PASSWORD: ai_news_password
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  app_node_modules:
+  mysql_data:
+  libretranslate_models:

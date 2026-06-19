@@ -106,3 +106,10 @@ temp/
 *.sqlite
 *.sqlite3
 .project-config.json
+
+# Android
+**/.gradle/
+**/local.properties
+**/*.apk
+**/*.aab
+**/captures/
